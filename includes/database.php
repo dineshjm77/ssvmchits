@@ -2,11 +2,11 @@
 
 $host = "localhost";
 
-$dbname = "u966043993_chitsalem";
+$dbname = "ssvmchits";
 
-$username = "u966043993_chitsalem";
+$username = "root";
 
-$password = "Chitsalem@30";
+$password = "";
 
 
 try {
