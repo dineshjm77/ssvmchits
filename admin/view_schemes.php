@@ -1,0 +1,23 @@
+<?php
+require_once __DIR__ . '/includes/business-auth.php';
+$permissionFile = __DIR__ . '/includes/business-permission.php';
+if (is_file($permissionFile)) { require_once $permissionFile; }
+business_login_check(true);
+require_once __DIR__ . '/includes/report-common.php';
+rp_require_reports($pdo);
+$businessId = rp_business_id();
+$branchId = rp_branch_id();
+if ($businessId <= 0 || $branchId <= 0) { http_response_code(400); exit('Select a valid business branch first.'); }
+
+$allRows = rp_schedule_rows($pdo, $businessId, $branchId);
+$reportRows = rp_aggregate_scheme_rows($allRows);
+$totalCustomers = 0; $totalPayable = 0; $totalPaid = 0; $totalBalance = 0;
+foreach($reportRows as $row){ $totalCustomers += (int)$row['customer_count']; $totalPayable += (float)$row['actual_payable']; $totalPaid += (float)$row['paid_amount']; $totalBalance += (float)$row['balance_amount']; }
+$pageTitle='View Schemes'; $pageHeading='View Schemes';
+include __DIR__.'/includes/business-header.php'; include __DIR__.'/includes/business-sidebar.php';
+?>
+<div class="business-main-shell"><?php include __DIR__.'/includes/business-topbar.php'; ?><main class="business-page-content">
+<section class="rp-page-heading"><div><h1><i class="bi bi-layers-fill"></i> View Schemes</h1><p>Scheme summary with customer count, schedule terms and collection progress.</p></div><div class="rp-heading-actions"><button class="rp-btn success" onclick="rpPrint_viewSchemesTable()"><i class="bi bi-printer-fill"></i> Print</button><button class="rp-btn primary" onclick="rpExport_viewSchemesTable()"><i class="bi bi-file-earmark-spreadsheet-fill"></i> Export Excel</button></div></section>
+<section class="rp-summary-grid"><article class="rp-summary-card"><span><i class="bi bi-layers-fill"></i></span><div><small>Active Schemes</small><strong><?= number_format(count($reportRows)) ?></strong></div></article><article class="rp-summary-card orange"><span><i class="bi bi-people-fill"></i></span><div><small>Total Members</small><strong><?= number_format($totalCustomers) ?></strong></div></article><article class="rp-summary-card green"><span><i class="bi bi-cash-stack"></i></span><div><small>Total Collected</small><strong>₹<?= rp_money($totalPaid) ?></strong></div></article><article class="rp-summary-card red"><span><i class="bi bi-exclamation-circle-fill"></i></span><div><small>Total Balance</small><strong>₹<?= rp_money($totalBalance) ?></strong></div></article></section>
+<section class="rp-card"><div class="rp-card-head"><div><h2>Scheme Summary</h2><p>Click View to open scheme-wise customer report.</p></div></div><div class="rp-table-toolbar"><label>Show <select data-rp-size="viewSchemesTable"><option>10</option><option>25</option><option selected>50</option><option>100</option></select> entries</label><div>Search: <input type="search" data-rp-search="viewSchemesTable"></div></div><div class="rp-table-wrap"><table class="rp-table" id="viewSchemesTable"><thead><tr><th>S.No</th><th>Scheme</th><th>Mode</th><th>Frequency</th><th>Scheme Amount</th><th>Member Limit</th><th>Booked Members</th><th>Terms</th><th>Actual Payable</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody><?php if($reportRows): foreach($reportRows as $index=>$row): ?><tr data-report-row><td data-rp-serial><?= $index+1 ?></td><td><strong><?= rp_h($row['scheme_name']) ?></strong><small><?= rp_h($row['scheme_code']) ?></small></td><td><span class="rp-badge <?= strtolower($row['scheme_mode'])==='fixed'?'fixed':'dynamic' ?>"><?= rp_h(ucfirst($row['scheme_mode'])) ?></span></td><td><?= rp_h($row['due_frequency']) ?></td><td>₹<?= rp_money($row['scheme_amount']) ?></td><td><?= number_format((int)$row['member_limit']) ?></td><td><?= number_format((int)$row['customer_count']) ?></td><td><?= number_format((int)$row['term_count']) ?></td><td>₹<?= rp_money($row['actual_payable']) ?></td><td class="rp-money-success">₹<?= rp_money($row['paid_amount']) ?></td><td class="rp-money-danger">₹<?= rp_money($row['balance_amount']) ?></td><td><a class="rp-btn primary" href="schemes_report.php?scheme_id=<?= (int)$row['scheme_id'] ?>"><i class="bi bi-eye-fill"></i> View</a></td></tr><?php endforeach; else: ?><tr><td colspan="12" class="rp-empty">No scheme records found.</td></tr><?php endif; ?></tbody></table></div><div class="rp-pagination"><span data-rp-info="viewSchemesTable"></span><div><button data-rp-prev="viewSchemesTable">Previous</button><button data-rp-next="viewSchemesTable">Next</button></div></div></section>
+</main><?= rp_print_css() ?><?= rp_table_script('viewSchemesTable','View Schemes') ?><?php include __DIR__.'/includes/business-footer.php'; ?>
